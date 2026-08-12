@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Dashboard - R.P.S.K Public School</title>
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+</head>
+<body>
+
+<div class="dash">
+  <div class="sidebar">
+    <div class="brand"><img src="Assest/School logo .jpeg" alt="Logo"><h2>R.P.S.K</h2></div>
+    <span class="role-badge">Teacher Panel</span>
+    <nav>
+      <button data-panel="panel-overview" class="active">Overview</button>
+      <button data-panel="panel-students">Students</button>
+      <button data-panel="panel-marks">Add Marks</button>
+      <button data-panel="panel-notices">Notices</button>
+      <button data-panel="panel-password">Change Password</button>
+    </nav>
+    <button class="logout-btn" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+  </div>
+
+  <div class="main">
+    <h1 id="welcomeName">Teacher Dashboard</h1>
+    <p class="greet">Students, marks aur notices yahan se manage karein</p>
+
+    <div class="panel active" id="panel-overview">
+      <div class="grid-2">
+        <div class="card"><h3>Total Students</h3><p id="statStudents" style="font-size:28px;font-weight:800;color:var(--navy)">-</p></div>
+        <div class="card"><h3>Notices Posted</h3><p id="statNotices" style="font-size:28px;font-weight:800;color:var(--navy)">-</p></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-students">
+      <div class="card">
+        <h3>Total Students</h3>
+        <table id="studentTable"><thead><tr><th>Name</th><th>Username</th><th>Class</th><th>Roll No</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-marks">
+      <div class="card">
+        <h3>Add Marks</h3>
+        <div class="grid-2">
+          <div class="field"><label>Student</label><select id="mStudent"></select></div>
+          <div class="field"><label>Subject</label><input id="mSubject"></div>
+          <div class="field"><label>Exam Name</label><input id="mExam"></div>
+          <div class="field"><label>Marks</label><input id="mMarks" type="number"></div>
+          <div class="field"><label>Max Marks</label><input id="mMax" type="number" value="100"></div>
+        </div>
+        <button class="btn secondary" style="width:auto;padding:10px 20px" onclick="addMarks()">Add Marks</button>
+      </div>
+      <div class="card">
+        <h3>Total Marks</h3>
+        <table id="marksTable"><thead><tr><th>Student</th><th>Class</th><th>Subject</th><th>Exam</th><th>Marks</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-notices">
+      <div class="card">
+        <h3>Post New Notice</h3>
+        <div class="field"><label>Title</label><input id="nTitle"></div>
+        <div class="field"><label>Message</label><textarea id="nMessage" rows="3"></textarea></div>
+        <button class="btn secondary" style="width:auto;padding:10px 20px" onclick="postNotice()">Post Notice</button>
+      </div>
+      <div class="card">
+        <h3>All Notices</h3>
+        <div id="noticeList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-password">
+      <div class="card">
+        <h3>Change Password</h3>
+        <div class="field"><label>Old Password</label><input id="oldPass" type="password"></div>
+        <div class="field"><label>New Password</label><input id="newPass" type="password"></div>
+        <button class="btn" style="width:auto;padding:10px 20px" onclick="changePass()">Update Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script src="dashboard.js"></script>
+<script>
+let user;
+document.addEventListener("DOMContentLoaded", async () => {
+  user = requireAuth("teacher");
+  if (!user) return;
+  document.getElementById("welcomeName").textContent = "Namaste, " + user.name;
+  initSidebar();
+  await loadStudents();
+  await loadNotices();
+});
+
+async function loadStudents() {
+  try {
+    const { users } = await API.listUsers("student");
+    document.getElementById("statStudents").textContent = users.length;
+    const tbody = document.querySelector("#studentTable tbody");
+    tbody.innerHTML = "";
+    const select = document.getElementById("mStudent");
+    select.innerHTML = "";
+    users.forEach(u => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.class)}</td><td>${escapeHtml(u.rollNo)}</td>`;
+      tbody.appendChild(tr);
+      const opt = document.createElement("option");
+      opt.value = u.username; opt.textContent = u.name + " (" + (u.class || "") + ")";
+      select.appendChild(opt);
+    });
+    await loadMarks();
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function loadMarks() {
+  try {
+    const { marks } = await API.getMarks();
+    const tbody = document.querySelector("#marksTable tbody");
+    tbody.innerHTML = "";
+    marks.slice().reverse().forEach(m => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${escapeHtml(m.studentName)}</td><td>${escapeHtml(m.class)}</td><td>${escapeHtml(m.subject)}</td><td>${escapeHtml(m.examName)}</td><td>${m.marks}/${m.maxMarks}</td>
+        <td class="actions"><button onclick="removeMarks('${m.id}')">Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function addMarks() {
+  try {
+    if (!mStudent.value) throw new Error("Pehle student select karein");
+    await API.addMarks(mStudent.value, mSubject.value.trim(), mExam.value.trim(), Number(mMarks.value), Number(mMax.value) || 100);
+    showToast("Marks add ho gaye");
+    mSubject.value = mExam.value = mMarks.value = "";
+    await loadMarks();
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function removeMarks(id) {
+  if (!confirm("Pakka delete karna hai?")) return;
+  try { await API.deleteMarks(id); showToast("Delete ho gaya"); await loadMarks(); }
+  catch (e) { showToast(e.message, true); }
+}
+
+async function loadNotices() {
+  try {
+    const { notices } = await API.getNotices();
+    document.getElementById("statNotices").textContent = notices.length;
+    const list = document.getElementById("noticeList");
+    list.innerHTML = notices.length ? "" : '<p class="empty">Koi notice nahi hai</p>';
+    notices.forEach(n => {
+      const div = document.createElement("div");
+      div.className = "notice-item";
+      div.innerHTML = `<h4>${escapeHtml(n.title)}</h4><p>${escapeHtml(n.message)}</p>
+        <span>${new Date(n.date).toLocaleDateString()} — ${escapeHtml(n.postedBy)}</span>`;
+      list.appendChild(div);
+    });
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function postNotice() {
+  try {
+    await API.addNotice(nTitle.value.trim(), nMessage.value.trim());
+    showToast("Notice post ho gaya");
+    nTitle.value = nMessage.value = "";
+    await loadNotices();
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function changePass() {
+  try {
+    await API.changePassword(oldPass.value, newPass.value);
+    showToast("Password update ho gaya");
+    oldPass.value = newPass.value = "";
+  } catch (e) { showToast(e.message, true); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard - R.P.S.K Public School</title>
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+</head>
+<body>
+
+<div class="dash">
+  <div class="sidebar">
+    <div class="brand"><img src="Assest/School logo .jpeg" alt="Logo"><h2>R.P.S.K</h2></div>
+    <span class="role-badge">Student Panel</span>
+    <nav>
+      <button data-panel="panel-result" class="active">My Result</button>
+      <button data-panel="panel-notices">Notices</button>
+      <button data-panel="panel-password">Change Password</button>
+    </nav>
+    <button class="logout-btn" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+  </div>
+
+  <div class="main">
+    <h1 id="welcomeName">Student Dashboard</h1>
+    <p class="greet" id="subGreet">Apna result aur notices yahan dekhein</p>
+
+    <div class="panel active" id="panel-result">
+      <div class="result-box">
+        <div class="total"><span>Overall</span><span id="overallTotal">-</span></div>
+        <table id="marksTable"><thead><tr><th>Subject</th><th>Exam</th><th>Marks</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-notices">
+      <div class="card">
+        <h3>All Notices</h3>
+        <div id="noticeList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-password">
+      <div class="card">
+        <h3>Change Password</h3>
+        <div class="field"><label>Old Password</label><input id="oldPass" type="password"></div>
+        <div class="field"><label>New Password</label><input id="newPass" type="password"></div>
+        <button class="btn" style="width:auto;padding:10px 20px" onclick="changePass()">Update Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script src="dashboard.js"></script>
+<script>
+let user;
+document.addEventListener("DOMContentLoaded", async () => {
+  user = requireAuth("student");
+  if (!user) return;
+  document.getElementById("welcomeName").textContent = "Namaste, " + user.name;
+  document.getElementById("subGreet").textContent = "Class: " + (user.class || "-") + " | Roll No: " + (user.rollNo || "-");
+  initSidebar();
+  await loadMarks();
+  await loadNotices();
+});
+
+async function loadMarks() {
+  try {
+    const { marks } = await API.getMarks();
+    const tbody = document.querySelector("#marksTable tbody");
+    tbody.innerHTML = marks.length ? "" : "";
+    let totalMarks = 0, totalMax = 0;
+    marks.forEach(m => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${escapeHtml(m.subject)}</td><td>${escapeHtml(m.examName)}</td><td>${m.marks}/${m.maxMarks}</td>`;
+      tbody.appendChild(tr);
+      totalMarks += Number(m.marks); totalMax += Number(m.maxMarks);
+    });
+    document.getElementById("overallTotal").textContent = marks.length ? (totalMarks + " / " + totalMax) : "Abhi koi marks nahi hain";
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function loadNotices() {
+  try {
+    const { notices } = await API.getNotices();
+    const list = document.getElementById("noticeList");
+    list.innerHTML = notices.length ? "" : '<p class="empty">Koi notice nahi hai</p>';
+    notices.forEach(n => {
+      const div = document.createElement("div");
+      div.className = "notice-item";
+      div.innerHTML = `<h4>${escapeHtml(n.title)}</h4><p>${escapeHtml(n.message)}</p>
+        <span>${new Date(n.date).toLocaleDateString()} — ${escapeHtml(n.postedBy)}</span>`;
+      list.appendChild(div);
+    });
+  } catch (e) { showToast(e.message, true); }
+}
+
+async function changePass() {
+  try {
+    await API.changePassword(oldPass.value, newPass.value);
+    showToast("Password update ho gaya");
+    oldPass.value = newPass.value = "";
+  } catch (e) { showToast(e.message, true); }
+}
+</script>
+</body>
+</html>

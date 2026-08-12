@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Login - R.P.S.K Public School</title>
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+</head>
+<body>
+
+<div class="portal-topbar">
+  <span><i class="fa-solid fa-envelope"></i> info@rpskpublicschool.edu.in</span>
+  <a href="new.html"><i class="fa-solid fa-arrow-left"></i> Website par wapas jayein</a>
+</div>
+
+<div class="portal-header">
+  <img src="Assest/School logo .jpeg" alt="School Logo">
+  <div>
+    <h2>R.P.S.K</h2>
+    <h3>PUBLIC SCHOOL</h3>
+  </div>
+</div>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <span class="eyebrow">Student</span>
+    <h1>Student Login</h1>
+    <p class="sub">Apna result aur notices dekhne ke liye sign in karein</p>
+
+    <form id="loginForm">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="username" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" required autocomplete="current-password">
+      </div>
+      <div class="remember-row">
+        <input type="checkbox" id="remember">
+        <label for="remember">Remember Me</label>
+      </div>
+      <button type="submit" class="btn">Login</button>
+      <p class="msg" id="msg"></p>
+    </form>
+
+    <div class="demo-hint">
+      Account nahi hai? Apne School Admin se contact karein — wahi Student accounts banate hain.
+    </div>
+
+    <div class="role-switch">
+      <a href="admin-login.html">Admin Login</a>
+      <a href="teacher-login.html">Teacher Login</a>
+    </div>
+  </div>
+</div>
+
+<div class="portal-footer">© 2026 R.P.S.K Public School. All Rights Reserved.</div>
+
+<script src="api.js"></script>
+<script>
+  const remembered = loadRememberedLogin("student");
+  if (remembered) {
+    document.getElementById("username").value = remembered.username;
+    document.getElementById("password").value = remembered.password;
+    document.getElementById("remember").checked = true;
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("msg");
+    msg.textContent = "";
+    msg.className = "msg";
+
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+    const remember = document.getElementById("remember").checked;
+
+    try {
+      const data = await API.login(username, password, "student");
+      localStorage.setItem("rpsk_token", data.token);
+      localStorage.setItem("rpsk_user", JSON.stringify(data.user));
+
+      if (remember) {
+        saveRememberedLogin("student", username, password);
+      } else {
+        clearRememberedLogin("student");
+      }
+
+      window.location.href = "student-dashboard.html";
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = "msg error";
+    }
+  });
+</script>
+
+</body>
+</html>

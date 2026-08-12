@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - R.P.S.K Public School</title>
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+<div class="dash">
+  <div class="sidebar">
+    <h2>R.P.S.K Admin</h2>
+    <span class="role-badge">Administrator</span>
+    <nav>
+      <button class="nav-btn active" data-panel="accounts">Add Account</button>
+      <button class="nav-btn" data-panel="manage">Manage Users</button>
+      <button class="nav-btn" data-panel="admissions">Admissions</button>
+      <button class="nav-btn" data-panel="marks">Add Marks</button>
+      <button class="nav-btn" data-panel="notices">Notices</button>
+      <button class="nav-btn" data-panel="password">Change Password</button>
+    </nav>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="main">
+    <h1>Admin Dashboard</h1>
+    <p class="greet" id="greet"></p>
+
+    <!-- ADD ACCOUNT -->
+    <div class="panel active" id="panel-accounts">
+      <div class="card">
+        <h3>Naya Teacher / Student Account Banayein</h3>
+        <form id="addUserForm">
+          <div class="grid-2">
+            <div class="field">
+              <label>Role</label>
+              <select id="u-role">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Full Name</label>
+              <input type="text" id="u-name" required>
+            </div>
+            <div class="field">
+              <label>Username</label>
+              <input type="text" id="u-username" required>
+            </div>
+            <div class="field">
+              <label>Password</label>
+              <input type="text" id="u-password" required>
+            </div>
+            <div class="field" id="classField">
+              <label>Class</label>
+              <input type="text" id="u-class" placeholder="e.g. Class 5">
+            </div>
+            <div class="field" id="rollField">
+              <label>Roll No.</label>
+              <input type="text" id="u-roll">
+            </div>
+          </div>
+          <button type="submit" class="btn">Account Banayein</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MANAGE USERS -->
+    <div class="panel" id="panel-manage">
+      <div class="card">
+        <h3>Sabhi Teacher / Student Accounts</h3>
+        <table id="usersTable">
+          <thead><tr><th>Name</th><th>Username</th><th>Role</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="usersEmpty" style="display:none;">Abhi koi account nahi hai.</p>
+      </div>
+    </div>
+
+    <!-- ADMISSIONS -->
+    <div class="panel" id="panel-admissions">
+      <div class="card">
+        <h3>Admission Enquiries</h3>
+        <table id="admissionsTable">
+          <thead>
+            <tr><th>Student</th><th>Parent</th><th>Phone</th><th>Class</th><th>Payment</th><th>Date</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="admissionsEmpty" style="display:none;">Abhi koi admission enquiry nahi aayi hai.</p>
+      </div>
+    </div>
+
+    <!-- ADD MARKS -->
+    <div class="panel" id="panel-marks">
+      <div class="card">
+        <h3>Student Ke Marks Add Karein</h3>
+        <form id="marksForm">
+          <div class="grid-2">
+            <div class="field">
+              <label>Student</label>
+              <select id="m-student" required></select>
+            </div>
+            <div class="field">
+              <label>Subject</label>
+              <input type="text" id="m-subject" required>
+            </div>
+            <div class="field">
+              <label>Exam Name</label>
+              <input type="text" id="m-exam" placeholder="Unit Test 1">
+            </div>
+            <div class="field">
+              <label>Marks Obtained</label>
+              <input type="number" id="m-marks" required>
+            </div>
+            <div class="field">
+              <label>Max Marks</label>
+              <input type="number" id="m-max" value="100">
+            </div>
+          </div>
+          <button type="submit" class="btn">Marks Save Karein</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- NOTICES -->
+    <div class="panel" id="panel-notices">
+      <div class="card">
+        <h3>Nayi Notice Post Karein</h3>
+        <form id="noticeForm">
+          <div class="field">
+            <label>Title</label>
+            <input type="text" id="n-title" required>
+          </div>
+          <div class="field">
+            <label>Message</label>
+            <textarea id="n-message" rows="3" required></textarea>
+          </div>
+          <button type="submit" class="btn">Post Karein</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Sabhi Notices</h3>
+        <div id="noticesList"></div>
+      </div>
+    </div>
+
+    <!-- CHANGE PASSWORD -->
+    <div class="panel" id="panel-password">
+      <div class="card">
+        <h3>Apna Password Badlein</h3>
+        <form id="pwForm">
+          <div class="field">
+            <label>Purana Password</label>
+            <input type="password" id="pw-old" required>
+          </div>
+          <div class="field">
+            <label>Naya Password</label>
+            <input type="password" id="pw-new" required>
+          </div>
+          <button type="submit" class="btn secondary">Update Karein</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="api.js"></script>
+<script>
+  let user = null;
+  (async () => {
+    user = await requireLogin("admin");
+    if (user) document.getElementById("greet").textContent = `Namaste, ${user.name}`;
+  })();
+
+  // ---- tab switching ----
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + btn.dataset.panel).classList.add("active");
+      if (btn.dataset.panel === "manage") loadUsers();
+      if (btn.dataset.panel === "admissions") loadAdmissions();
+      if (btn.dataset.panel === "marks") loadStudentOptions();
+      if (btn.dataset.panel === "notices") loadNotices();
+    });
+  });
+
+  document.getElementById("u-role").addEventListener("change", (e) => {
+    const isStudent = e.target.value === "student";
+    document.getElementById("classField").style.display = isStudent ? "block" : "none";
+    document.getElementById("rollField").style.display = isStudent ? "block" : "none";
+  });
+
+  // ---- add account ----
+  document.getElementById("addUserForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await API.addUser({
+        role: document.getElementById("u-role").value,
+        name: document.getElementById("u-name").value,
+        username: document.getElementById("u-username").value,
+        password: document.getElementById("u-password").value,
+        studentClass: document.getElementById("u-class").value,
+        rollNo: document.getElementById("u-roll").value,
+      });
+      toast("Account ban gaya!");
+      e.target.reset();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  // ---- manage users ----
+  async function loadUsers() {
+    const { users } = await API.listUsers();
+    const tbody = document.querySelector("#usersTable tbody");
+    tbody.innerHTML = "";
+    document.getElementById("usersEmpty").style.display = users.length ? "none" : "block";
+    users.forEach((u) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${u.name}</td><td>${u.username}</td><td>${u.role}</td>
+        <td class="actions"><button onclick="deleteUser('${u.id}')">Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  async function deleteUser(id) {
+    if (!confirm("Ye account delete karein?")) return;
+    await API.deleteUser(id);
+    toast("Account delete ho gaya");
+    loadUsers();
+  }
+
+  // ---- admissions ----
+  const STATUS_COLORS = { Pending: "#c99a2e", Approved: "#1e7e34", Rejected: "#c0392b" };
+
+  async function loadAdmissions() {
+    const { admissions } = await API.listAdmissions();
+    const tbody = document.querySelector("#admissionsTable tbody");
+    tbody.innerHTML = "";
+    document.getElementById("admissionsEmpty").style.display = admissions.length ? "none" : "block";
+
+    admissions.forEach((a) => {
+      const tr = document.createElement("tr");
+      const statusHtml = `<span style="color:${STATUS_COLORS[a.status] || "#666"}; font-weight:700;">${a.status}</span>`;
+      const actionsHtml =
+        a.status === "Pending"
+          ? `<button onclick="approveAdmission('${a.id}')" style="color:#1e7e34;border:none;background:none;cursor:pointer;font-weight:700;font-size:12px;">Approve</button>
+             <button onclick="rejectAdmission('${a.id}')" style="color:#c0392b;border:none;background:none;cursor:pointer;font-weight:700;font-size:12px;margin-left:8px;">Reject</button>`
+          : `<span style="font-size:11px;color:var(--muted);">by ${a.reviewedBy || "-"}</span>`;
+
+      tr.innerHTML = `<td>${a.studentName}</td><td>${a.parentName}</td><td>${a.phone}</td>
+        <td>${a.class}</td>
+        <td>${a.paymentStatus || "-"}${a.utr ? `<br><span style="font-size:10px;color:var(--muted);">${a.utr}</span>` : ""}</td>
+        <td>${a.date}</td><td>${statusHtml}</td>
+        <td class="actions">${actionsHtml}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function approveAdmission(id) {
+    await API.approveAdmission(id);
+    toast("Admission approve ho gayi");
+    loadAdmissions();
+  }
+
+  async function rejectAdmission(id) {
+    if (!confirm("Ye admission reject karein?")) return;
+    await API.rejectAdmission(id);
+    toast("Admission reject kar di gayi");
+    loadAdmissions();
+  }
+
+  // ---- marks ----
+  async function loadStudentOptions() {
+    const { students } = await API.listStudents();
+    const sel = document.getElementById("m-student");
+    sel.innerHTML = students.map((s) => `<option value="${s.id}">${s.name} (${s.class || "-"})</option>`).join("");
+  }
+  document.getElementById("marksForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await API.addMarks({
+        studentId: document.getElementById("m-student").value,
+        subject: document.getElementById("m-subject").value,
+        examName: document.getElementById("m-exam").value,
+        marks: document.getElementById("m-marks").value,
+        maxMarks: document.getElementById("m-max").value,
+      });
+      toast("Marks save ho gaye!");
+      e.target.reset();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  // ---- notices ----
+  async function loadNotices() {
+    const { notices } = await API.listNotices();
+    const box = document.getElementById("noticesList");
+    box.innerHTML = notices.length ? "" : '<p class="empty">Koi notice nahi hai.</p>';
+    notices.forEach((n) => {
+      const div = document.createElement("div");
+      div.className = "notice-item";
+      div.innerHTML = `<h4>${n.title}</h4><p>${n.message}</p>
+        <span>${n.date} • ${n.postedBy}</span>
+        <div><button onclick="deleteNotice('${n.id}')" style="border:none;background:none;color:#c0392b;cursor:pointer;font-size:12px;margin-top:4px;">Delete</button></div>`;
+      box.appendChild(div);
+    });
+  }
+  async function deleteNotice(id) {
+    await API.deleteNotice(id);
+    toast("Notice delete ho gayi");
+    loadNotices();
+  }
+  document.getElementById("noticeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await API.addNotice(document.getElementById("n-title").value, document.getElementById("n-message").value);
+      toast("Notice post ho gayi!");
+      e.target.reset();
+      loadNotices();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  // ---- change password ----
+  document.getElementById("pwForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await API.changePassword(document.getElementById("pw-old").value, document.getElementById("pw-new").value);
+      toast("Password update ho gaya!");
+      e.target.reset();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+</script>
+
+</body>
+</html>

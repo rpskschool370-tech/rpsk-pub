@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login - R.P.S.K Public School</title>
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+</head>
+<body>
+
+<div class="portal-topbar">
+  <span><i class="fa-solid fa-envelope"></i> info@rpskpublicschool.edu.in</span>
+  <a href="new.html"><i class="fa-solid fa-arrow-left"></i> Website par wapas jayein</a>
+</div>
+
+<div class="portal-header">
+  <img src="Assest/School logo .jpeg" alt="School Logo">
+  <div>
+    <h2>R.P.S.K</h2>
+    <h3>PUBLIC SCHOOL</h3>
+  </div>
+</div>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <span class="eyebrow">Administrator</span>
+    <h1>Admin Login</h1>
+    <p class="sub">School management ke liye sign in karein</p>
+
+    <form id="loginForm">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="username" name="username" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
+      </div>
+
+      <div class="remember-row">
+        <input type="checkbox" id="remember">
+        <label for="remember">Remember Me</label>
+      </div>
+
+      <button type="submit" class="btn" id="loginBtn">Login</button>
+      <p class="msg" id="msg"></p>
+    </form>
+<!-- 
+    <div class="demo-hint">
+      Pehli baar? Default admin se login karein: <b>admin</b> / <b>admin123</b><br>
+      Login ke baad Teacher aur Student accounts bana sakte hain.
+    </div> -->
+
+    <div class="role-switch">
+      <a href="teacher-login.html">Teacher Login</a>
+      <a href="student-login.html">Student Login</a>
+    </div>
+  </div>
+</div>
+
+<div class="portal-footer">© 2026 R.P.S.K Public School. All Rights Reserved.</div>
+
+<script src="api.js"></script>
+<script>
+  const ROLE = "admin";
+  const usernameEl = document.getElementById("username");
+  const passwordEl = document.getElementById("password");
+  const rememberEl = document.getElementById("remember");
+  const msgEl = document.getElementById("msg");
+  const loginBtn = document.getElementById("loginBtn");
+
+  // Agar pehle "Remember Me" tick karke login kiya tha, to fields khud bhar dein
+  const remembered = loadRememberedLogin(ROLE);
+  if (remembered) {
+    usernameEl.value = remembered.username;
+    passwordEl.value = remembered.password;
+    rememberEl.checked = true;
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    msgEl.textContent = "";
+    msgEl.className = "msg";
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Logging in...";
+
+    const username = usernameEl.value.trim();
+    const password = passwordEl.value;
+
+    try {
+      const data = await API.login(username, password, ROLE);
+
+      localStorage.setItem("rpsk_token", data.token);
+      localStorage.setItem("rpsk_user", JSON.stringify(data.user));
+
+      if (rememberEl.checked) {
+        saveRememberedLogin(ROLE, username, password);
+      } else {
+        clearRememberedLogin(ROLE);
+      }
+
+      window.location.href = "admin-dashboard.html";
+    } catch (err) {
+      msgEl.textContent = err.message;
+      msgEl.className = "msg error";
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Login";
+    }
+  });
+</script>
+
+</body>
+</html>
