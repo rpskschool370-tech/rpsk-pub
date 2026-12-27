@@ -5,7 +5,7 @@
 // You get this URL after Deploy -> New deployment -> Web app in the
 // Apps Script editor. See README.md for the full setup steps.
 
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyfb7WqyjOSfaBZ_Cx4VoNhafr_fd5y1TTHpsjxTkSrJCZqtEdnepFQezmAxUj2v_6a/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxHdXR4XO5NOpHD298f3Fr3_qwoPsHLqpTZXZASaKEIjHJt-Vxt3lWiZhxHZJ3vAjZ6/exec";
 
 const API = {
   async call(action, payload = {}) {
@@ -41,8 +41,8 @@ const API = {
   addUser(payload) {
     return this.call("addUser", payload);
   },
-  listUsers() {
-    return this.call("listUsers");
+  listUsers(role) {
+    return this.call("listUsers", { role });
   },
   deleteUser(id) {
     return this.call("deleteUser", { id });
@@ -55,6 +55,12 @@ const API = {
   },
   getMarks(studentId) {
     return this.call("getMarks", { studentId });
+  },
+  deleteMarks(id) {
+    return this.call("deleteMarks", { id });
+  },
+  getNotices() {
+    return this.call("listNotices");
   },
   listNotices() {
     return this.call("listNotices");
@@ -118,10 +124,10 @@ function toast(msg, isError) {
   setTimeout(() => (el.className = "toast"), 2800);
 }
 
-// ---------- Remember Me (per-role saved username/password) ----------
+// ---------- Remember Me (sirf username save hota hai) ----------
 
-function saveRememberedLogin(role, username, password) {
-  localStorage.setItem("rpsk_remember_" + role, JSON.stringify({ username, password }));
+function saveRememberedLogin(role, username) {
+  localStorage.setItem("rpsk_remember_" + role, JSON.stringify({ username }));
 }
 
 function clearRememberedLogin(role) {
@@ -129,11 +135,16 @@ function clearRememberedLogin(role) {
 }
 
 function loadRememberedLogin(role) {
-  const raw = localStorage.getItem("rpsk_remember_" + role);
-  if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    const saved = JSON.parse(localStorage.getItem("rpsk_remember_" + role));
+    return saved ? { username: saved.username, password: "" } : null;
   } catch (e) {
     return null;
   }
 }
+
+// Pehle se browser mein save password hata dein
+["admin", "teacher", "student"].forEach((role) => {
+  const saved = loadRememberedLogin(role);
+  if (saved) saveRememberedLogin(role, saved.username);
+});

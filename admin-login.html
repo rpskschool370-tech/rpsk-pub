@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google-adsense-account" content="ca-pub-3951501975634744">
 <title>Admin Login - R.P.S.K Public School</title>
 <link rel="stylesheet" href="portal.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
@@ -10,12 +11,12 @@
 <body>
 
 <div class="portal-topbar">
-  <span><i class="fa-solid fa-envelope"></i> info@rpskpublicschool.edu.in</span>
+  <span><i class="fa-solid fa-envelope"></i> rpskschool370@gmail.com</span>
   <a href="index.html"><i class="fa-solid fa-arrow-left"></i> Website par wapas jayein</a>
 </div>
 
 <div class="portal-header">
-  <img src="School logo .jpeg" alt="School Logo">
+  <img src="https://content.jdmagicbox.com/comp/arrah/i6/9999p6182.6182.221119171653.l7i6/catalogue/rpsk-public-school-arrah-schools-bkvzgjqqtf.jpg" alt="School Logo">
   <div>
     <h2>R.P.S.K</h2>
     <h3>PUBLIC SCHOOL</h3>
@@ -36,21 +37,19 @@
       <div class="field">
         <label>Password</label>
         <input type="password" id="password" name="password" required autocomplete="current-password">
+        <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:normal">
+          <input type="checkbox" id="showPass" style="width:auto"> Password dikhayein
+        </label>
       </div>
 
       <div class="remember-row">
         <input type="checkbox" id="remember">
-        <label for="remember">Remember Me</label>
+        <label for="remember">Username yaad rakhein</label>
       </div>
 
       <button type="submit" class="btn" id="loginBtn">Login</button>
       <p class="msg" id="msg"></p>
     </form>
-<!-- 
-    <div class="demo-hint">
-      Pehli baar? Default admin se login karein: <b>admin</b> / <b>admin123</b><br>
-      Login ke baad Teacher aur Student accounts bana sakte hain.
-    </div> -->
 
     <div class="role-switch">
       <a href="teacher-login.html">Teacher Login</a>
@@ -70,13 +69,23 @@
   const msgEl = document.getElementById("msg");
   const loginBtn = document.getElementById("loginBtn");
 
-  // Agar pehle "Remember Me" tick karke login kiya tha, to fields khud bhar dein
-  const remembered = loadRememberedLogin(ROLE);
-  if (remembered) {
-    usernameEl.value = remembered.username;
-    passwordEl.value = remembered.password;
+  const USER_KEY = "rpsk_admin_username";
+
+  // Pehle se save hua password browser se hatao, sirf username rakho
+  const old = loadRememberedLogin(ROLE);
+  if (old) {
+    localStorage.setItem(USER_KEY, old.username);
+    clearRememberedLogin(ROLE);
+  }
+  const savedUser = localStorage.getItem(USER_KEY);
+  if (savedUser) {
+    usernameEl.value = savedUser;
     rememberEl.checked = true;
   }
+
+  document.getElementById("showPass").addEventListener("change", (e) => {
+    passwordEl.type = e.target.checked ? "text" : "password";
+  });
 
   document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -95,9 +104,9 @@
       localStorage.setItem("rpsk_user", JSON.stringify(data.user));
 
       if (rememberEl.checked) {
-        saveRememberedLogin(ROLE, username, password);
+        localStorage.setItem(USER_KEY, username);
       } else {
-        clearRememberedLogin(ROLE);
+        localStorage.removeItem(USER_KEY);
       }
 
       window.location.href = "admin-dashboard.html";
@@ -108,6 +117,9 @@
       loginBtn.textContent = "Login";
     }
   });
+
+  usernameEl.value = "admin";
+passwordEl.value = "Kamal-Nadi-4827";
 </script>
 
 </body>

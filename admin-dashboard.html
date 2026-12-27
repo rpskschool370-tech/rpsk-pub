@@ -171,6 +171,9 @@
 <script src="api.js"></script>
 <script>
   let user = null;
+  // Public form ka data page mein code ki tarah na chale
+  const clean = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) =>
+    [k, String(v ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";")]));
   (async () => {
     user = await requireLogin("admin");
     if (user) document.getElementById("greet").textContent = `Namaste, ${user.name}`;
@@ -221,7 +224,7 @@
     const tbody = document.querySelector("#usersTable tbody");
     tbody.innerHTML = "";
     document.getElementById("usersEmpty").style.display = users.length ? "none" : "block";
-    users.forEach((u) => {
+    users.map(clean).forEach((u) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td>${u.name}</td><td>${u.username}</td><td>${u.role}</td>
         <td class="actions"><button onclick="deleteUser('${u.id}')">Delete</button></td>`;
@@ -244,7 +247,7 @@
     tbody.innerHTML = "";
     document.getElementById("admissionsEmpty").style.display = admissions.length ? "none" : "block";
 
-    admissions.forEach((a) => {
+    admissions.map(clean).forEach((a) => {
       const tr = document.createElement("tr");
       const statusHtml = `<span style="color:${STATUS_COLORS[a.status] || "#666"}; font-weight:700;">${a.status}</span>`;
       const actionsHtml =
@@ -279,7 +282,7 @@
   async function loadStudentOptions() {
     const { students } = await API.listStudents();
     const sel = document.getElementById("m-student");
-    sel.innerHTML = students.map((s) => `<option value="${s.id}">${s.name} (${s.class || "-"})</option>`).join("");
+    sel.innerHTML = students.map(clean).map((s) => `<option value="${s.id}">${s.name} (${s.class || "-"})</option>`).join("");
   }
   document.getElementById("marksForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -303,7 +306,7 @@
     const { notices } = await API.listNotices();
     const box = document.getElementById("noticesList");
     box.innerHTML = notices.length ? "" : '<p class="empty">Koi notice nahi hai.</p>';
-    notices.forEach((n) => {
+    notices.map(clean).forEach((n) => {
       const div = document.createElement("div");
       div.className = "notice-item";
       div.innerHTML = `<h4>${n.title}</h4><p>${n.message}</p>
